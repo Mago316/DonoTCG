@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DonoTCG_316 | Boutique Pokémon TCG</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            obsidian: '#050811',
+            navycard: '#0b1224',
+            navyborder: '#1c2a4a',
+            electric: '#38bdf8',
+            cobalt: '#2563eb'
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background: radial-gradient(circle at top center, #0f1d3d 0%, #050811 55%);
+      color: #e2e8f0;
+    }
+    .glass {
+      background: rgba(11, 18, 36, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(56, 189, 248, 0.16);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-sky-500/30">
+
+  <!-- HEADER / NAV -->
+  <header class="sticky top-0 z-40 glass border-b border-sky-500/15">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <a href="#inicio" class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center font-extrabold text-white shadow-lg shadow-blue-900/50">
+          D
+        </div>
+        <div>
+          <span class="font-bold tracking-wide text-white text-lg">DonoTCG<span class="text-sky-400">_316</span></span>
+          <p class="text-[10px] uppercase tracking-[0.2em] text-slate-400 -mt-1">Pokémon TCG Boutique</p>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-300">
+        <a href="#catalogo" class="hover:text-sky-400 transition">Catálogo</a>
+        <a href="#cotizador" class="hover:text-sky-400 transition">Vender / Intercambiar</a>
+        <a href="#politicas" class="hover:text-sky-400 transition">Condiciones y Envíos</a>
+      </nav>
+
+      <button onclick="toggleCart()" class="relative px-4 py-2 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-sky-400/30 text-sky-300 text-sm font-semibold flex items-center gap-2 transition">
+        <span>Carrito</span>
+        <span id="cart-count" class="bg-sky-400 text-obsidian text-xs font-bold px-2 py-0.5 rounded-full">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <section id="inicio" class="max-w-7xl mx-auto px-4 sm:px-6 pt-16 pb-14 text-center">
+    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/10 border border-sky-400/25 text-sky-300 text-xs font-semibold tracking-wide mb-6">
+      COMPRA 70% EFECTIVO · 80% INTERCAMBIO
+    </div>
+    <h1 class="text-4xl sm:text-6xl font-extrabold text-white tracking-tight leading-tight max-w-4xl mx-auto">
+      Tu boutique de <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-300 via-blue-400 to-indigo-400">Pokémon TCG</span> en CDMX y todo México
+    </h1>
+    <p class="mt-5 text-slate-400 max-w-2xl mx-auto text-base sm:text-lg">
+      Producto sellado y singles en inglés, japonés y chino. Cotiza tus cartas al instante y cierra directo por WhatsApp con total transparencia.
+    </p>
+    <div class="mt-8 flex flex-wrap justify-center gap-4">
+      <a href="#catalogo" class="px-7 py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 text-white font-semibold shadow-lg shadow-blue-900/40 transition">
+        Explorar Catálogo
+      </a>
+      <a href="#cotizador" class="px-7 py-3.5 rounded-xl glass hover:border-sky-400/50 text-sky-200 font-semibold transition">
+        Cotizar mis Cartas (70% / 80%)
+      </a>
+    </div>
+  </section>
+
+  <!-- CATÁLOGO -->
+  <section id="catalogo" class="max-w-7xl mx-auto px-4 sm:px-6 py-14">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8">
+      <div>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white">Catálogo Disponible</h2>
+        <p class="text-slate-400 text-sm mt-1">Stock de ejemplo listo para reemplazar con tu inventario real.</p>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <select id="filter-category" onchange="renderProducts()" class="bg-navycard border border-navyborder text-slate-200 text-sm rounded-xl px-3.5 py-2 focus:outline-none focus:border-sky-400">
+          <option value="Todos">Todas las categorías</option>
+          <option value="Sellado">Sellado</option>
+          <option value="Single">Singles</option>
+        </select>
+
+        <select id="filter-lang" onchange="renderProducts()" class="bg-navycard border border-navyborder text-slate-200 text-sm rounded-xl px-3.5 py-2 focus:outline-none focus:border-sky-400">
+          <option value="Todos">Todos los idiomas</option>
+          <option value="EN">Inglés (EN)</option>
+          <option value="JP">Japonés (JP)</option>
+          <option value="CN">Chino (CN)</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+  </section>
+
+  <!-- SIMULADOR DE VENTA / INTERCAMBIO -->
+  <section id="cotizador" class="max-w-7xl mx-auto px-4 sm:px-6 py-14">
+    <div class="glass rounded-3xl p-6 sm:p-10 shadow-2xl shadow-blue-950/50">
+      <div class="max-w-2xl mb-8">
+        <span class="text-xs font-bold uppercase tracking-widest text-sky-400">Buylist & Trade-In</span>
+        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-1">Simulador de Venta e Intercambio</h2>
+        <p class="text-slate-400 text-sm mt-2">
+          Agrega las cartas que quieres ofrecer. Calculamos un estimado preliminar tomando como base <strong class="text-sky-300">70% en compra directa</strong> o <strong class="text-sky-300">80% en intercambio / crédito en tienda</strong>.
+        </p>
+      </div>
+
+      <!-- Formulario -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 mb-6">
+        <input id="quote-name" type="text" placeholder="Nombre de la carta (ej. Umbreon VMAX Alt Art)" class="md:col-span-4 bg-obsidian border border-navyborder rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400" />
+        <input id="quote-set" type="text" placeholder="Set / No. (ej. EVS 215/203)" class="md:col-span-2 bg-obsidian border border-navyborder rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400" />
+        <select id="quote-lang" class="md:col-span-1 bg-obsidian border border-navyborder rounded-xl px-2 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400">
+          <option value="EN">EN</option>
+          <option value="JP">JP</option>
+          <option value="CN">CN</option>
+        </select>
+        <select id="quote-cond" class="md:col-span-2 bg-obsidian border border-navyborder rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400">
+          <option value="1">Near Mint (NM)</option>
+          <option value="0.85">Lightly Played (LP)</option>
+          <option value="0.7">Moderately Played (MP)</option>
+        </select>
+        <input id="quote-price" type="number" min="1" placeholder="Valor ref. MXN" class="md:col-span-2 bg-obsidian border border-navyborder rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-sky-400" />
+        <button onclick="addQuoteItem()" class="md:col-span-1 bg-sky-500 hover:bg-sky-400 text-obsidian font-bold rounded-xl py-2.5 text-sm transition">
+          + Agregar
+        </button>
+      </div>
+
+      <!-- Lista de cartas -->
+      <div class="overflow-x-auto border border-navyborder rounded-2xl mb-6">
+        <table class="w-full text-left text-sm">
+          <thead class="bg-obsidian/80 text-slate-400 text-xs uppercase tracking-wider">
+            <tr>
+              <th class="px-4 py-3">Carta</th>
+              <th class="px-4 py-3">Idioma</th>
+              <th class="px-4 py-3">Condición</th>
+              <th class="px-4 py-3 text-right">Valor Ref.</th>
+              <th class="px-4 py-3 text-right">70% Compra</th>
+              <th class="px-4 py-3 text-right">80% Intercambio</th>
+              <th class="px-4 py-3 text-right">Acción</th>
+            </tr>
+          </thead>
+          <tbody id="quote-list" class="divide-y divide-navyborder/70">
+            <tr>
+              <td colspan="7" class="px-4 py-8 text-center text-slate-500">
+                Aún no agregas cartas. Usa el formulario de arriba para calcular tu oferta preliminar.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Totales -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+        <div class="bg-obsidian/80 border border-navyborder rounded-2xl p-4">
+          <p class="text-xs text-slate-400 uppercase tracking-wider">Oferta Compra Directa (70%)</p>
+          <p id="total-cash" class="text-2xl font-extrabold text-sky-300 mt-1">$0 MXN</p>
+        </div>
+        <div class="bg-obsidian/80 border border-sky-500/35 rounded-2xl p-4">
+          <p class="text-xs text-sky-400 uppercase tracking-wider">Crédito / Intercambio (80%)</p>
+          <p id="total-trade" class="text-2xl font-extrabold text-white mt-1">$0 MXN</p>
+        </div>
+        <button onclick="sendQuoteWhatsApp()" class="h-full min-h-[72px] rounded-2xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 text-white font-bold px-6 shadow-lg shadow-blue-900/40 transition flex items-center justify-center gap-2">
+          Enviar Cotización por WhatsApp
+        </button>
+      </div>
+      <p class="text-[11px] text-slate-500 mt-4">
+        * Todo cálculo web es preliminar y sujeto a verificación de condición física (centrado, bordes, superficie) en persona o por video.
+      </p>
+    </div>
+  </section>
+
+  <!-- POLÍTICAS Y BAZARES -->
+  <section id="politicas" class="max-w-7xl mx-auto px-4 sm:px-6 py-14">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="glass rounded-2xl p-6">
+        <h3 class="text-lg font-bold text-white mb-2">Escala de Condiciones</h3>
+        <ul class="text-sm text-slate-400 space-y-2">
+          <li><strong class="text-sky-300">NM (Near Mint):</strong> Sin rayones ni desgaste visible en bordes.</li>
+          <li><strong class="text-sky-300">LP (Lightly Played):</strong> Mínimo whitening o micro-marcas leves (ajuste ~85%).</li>
+          <li><strong class="text-sky-300">MP (Moderately Played):</strong> Desgaste notorio o dobleces leves (ajuste ~70%).</li>
+        </ul>
+      </div>
+      <div class="glass rounded-2xl p-6">
+        <h3 class="text-lg font-bold text-white mb-2">Entregas y Bazares</h3>
+        <p class="text-sm text-slate-400 leading-relaxed">
+          Entregas personales seguras en CDMX y Estado de México (también puedes ubicarnos en bazares de coleccionismo de fin de semana). Envíos protegidos a todo México con burbuja, toploader y caja rígida.
+        </p>
+      </div>
+      <div class="glass rounded-2xl p-6">
+        <h3 class="text-lg font-bold text-white mb-2">Contacto Directo</h3>
+        <p class="text-sm text-slate-400 mb-4">
+          ¿Buscas una carta en específico o quieres apartar sellado? Escríbenos directo.
+        </p>
+        <a href="https://wa.me/525527511043?text=Hola%20DonoTCG_316,%20vengo%20de%20tu%20p%C3%A1gina%20web" target="_blank" class="inline-flex items-center justify-center w-full py-2.5 rounded-xl bg-blue-600/25 hover:bg-blue-600/40 border border-sky-400/35 text-sky-300 font-semibold text-sm transition">
+          WhatsApp: +52 55 2751 1043
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-navyborder/70 py-8 text-center text-xs text-slate-500">
+    © 2026 DonoTCG_316 · Boutique Pokémon TCG · Precios en MXN
+  </footer>
+
+  <!-- DRAWER CARRITO -->
+  <div id="cart-drawer" class="fixed inset-0 z-50 hidden">
+    <div onclick="toggleCart()" class="absolute inset-0 bg-black/70 backdrop-blur-sm"></div>
+    <div class="absolute right-0 top-0 h-full w-full max-w-md bg-navycard border-l border-sky-500/20 p-6 flex flex-col">
+      <div class="flex items-center justify-between pb-4 border-b border-navyborder">
+        <h3 class="text-lg font-bold text-white">Tu Carrito</h3>
+        <button onclick="toggleCart()" class="text-slate-400 hover:text-white text-sm">Cerrar ✕</button>
+      </div>
+      <div id="cart-items" class="flex-1 overflow-y-auto py-4 space-y-3"></div>
+      <div class="pt-4 border-t border-navyborder">
+        <div class="flex justify-between text-base font-bold text-white mb-4">
+          <span>Total estimado</span>
+          <span id="cart-total" class="text-sky-400">$0 MXN</span>
+        </div>
+        <button onclick="checkoutWhatsApp()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-blue-600 to-sky-500 hover:from-blue-500 hover:to-sky-400 text-white font-bold transition">
+          Finalizar Pedido por WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const WHATSAPP_NUMBER = "525527511043";
+    const BUY_RATE = 0.70;   // 70% compra en efectivo
+    const TRADE_RATE = 0.80; // 80% intercambio / crédito
+
+    // INVENTARIO DE EJEMPLO (reemplaza estos productos por tu stock real)
+    const products = [
+      { id: 1, name: "Prismatic Evolutions ETB", category: "Sellado", lang: "EN", cond: "Sellado", price: 1850, tag: "Destacado" },
+      { id: 2, name: "Journey Together Booster Box", category: "Sellado", lang: "EN", cond: "Sellado", price: 3200, tag: "Preventa / Stock" },
+      { id: 3, name: "Gem Pack Vol. 6 Display", category: "Sellado", lang: "CN", cond: "Sellado", price: 950, tag: "Exclusivo CN" },
+      { id: 4, name: "Pikachu 30th Anniversary Promo", category: "Single", lang: "JP", cond: "NM", price: 650, tag: "Colección" },
+      { id: 5, name: "Bronzong CHR cs3aC 129/125", category: "Single", lang: "CN", cond: "NM", price: 180, tag: "Single CN" },
+      { id: 6, name: "Destined Rivals Booster Bundle", category: "Sellado", lang: "EN", cond: "Sellado", price: 890, tag: "Nuevo" }
+    ];
+
+    let cart = [];
+    let quoteItems = [];
+
+    const formatMXN = (n) => "$" + Math.round(n).toLocaleString("es-MX") + " MXN";
+
+    function renderProducts() {
+      const cat = document.getElementById("filter-category").value;
+      const lang = document.getElementById("filter-lang").value;
+      const grid = document.getElementById("product-grid");
+
+      const filtered = products.filter(p =>
+        (cat === "Todos" || p.category === cat) &&
+        (lang === "Todos" || p.lang === lang)
+      );
+
+      grid.innerHTML = filtered.map(p => `
+        <div class="glass rounded-2xl p-5 flex flex-col justify-between hover:border-sky-400/40 transition group">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-3">
+              <span class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 font-semibold">${p.category} · ${p.lang}</span>
+              <span class="text-slate-400">${p.cond}</span>
+            </div>
+            <div class="h-36 rounded-xl bg-gradient-to-br from-blue-950/90 to-obsidian border border-navyborder flex items-center justify-center mb-4">
+              <span class="text-xs uppercase tracking-[0.2em] text-sky-400/70 font-semibold">${p.tag}</span>
+            </div>
+            <h3 class="text-lg font-bold text-white group-hover:text-sky-300 transition">${p.name}</h3>
+          </div>
+          <div class="mt-5 flex items-center justify-between">
+            <span class="text-xl font-extrabold text-sky-300">${formatMXN(p.price)}</span>
+            <button onclick="addToCart(${p.id})" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-sky-500 text-white text-sm font-semibold transition">
+              Agregar
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function addToCart(id) {
+      const item = products.find(p => p.id === id);
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.qty++;
+      else cart.push({ ...item, qty: 1 });
+      updateCartUI();
+      toggleCart(true);
+    }
+
+    function removeFromCart(id) {
+      cart = cart.filter(c => c.id !== id);
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const count = cart.reduce((sum, i) => sum + i.qty, 0);
+      document.getElementById("cart-count").textContent = count;
+
+      const list = document.getElementById("cart-items");
+      if (cart.length === 0) {
+        list.innerHTML = `<p class="text-slate-500 text-sm text-center py-8">Tu carrito está vacío.</p>`;
+        document.getElementById("cart-total").textContent = "$0 MXN";
+        return;
+      }
+
+      list.innerHTML = cart.map(i => `
+        <div class="bg-obsidian/80 border border-navyborder rounded-xl p-3 flex items-center justify-between gap-3">
+          <div>
+            <p class="text-sm font-semibold text-white">${i.name}</p>
+            <p class="text-xs text-slate-400">${i.lang} · x${i.qty} · ${formatMXN(i.price * i.qty)}</p>
+          </div>
+          <button onclick="removeFromCart(${i.id})" class="text-xs text-rose-400 hover:text-rose-300">Quitar</button>
+        </div>
+      `).join("");
+
+      const total = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+      document.getElementById("cart-total").textContent = formatMXN(total);
+    }
+
+    function toggleCart(forceOpen = null) {
+      const drawer = document.getElementById("cart-drawer");
+      if (forceOpen === true) drawer.classList.remove("hidden");
+      else if (forceOpen === false) drawer.classList.add("hidden");
+      else drawer.classList.toggle("hidden");
+    }
+
+    function checkoutWhatsApp() {
+      if (cart.length === 0) return;
+      const lines = cart.map(i => `- ${i.name} (${i.lang}) x${i.qty}: ${formatMXN(i.price * i.qty)}`).join("\n");
+      const total = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+      const msg = `Hola DonoTCG_316! Quiero hacer este pedido desde tu web:\n\n${lines}\n\nTotal estimado: ${formatMXN(total)}`;
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    function addQuoteItem() {
+      const name = document.getElementById("quote-name").value.trim();
+      const set = document.getElementById("quote-set").value.trim() || "N/A";
+      const lang = document.getElementById("quote-lang").value;
+      const condSelect = document.getElementById("quote-cond");
+      const condFactor = parseFloat(condSelect.value);
+      const condLabel = condSelect.options[condSelect.selectedIndex].text;
+      const refPrice = parseFloat(document.getElementById("quote-price").value);
+
+      if (!name || isNaN(refPrice) || refPrice <= 0) {
+        alert("Ingresa el nombre de la carta y un valor de referencia válido en MXN.");
+        return;
+      }
+
+      const adjustedRef = refPrice * condFactor;
+      quoteItems.push({
+        id: Date.now(),
+        name,
+        set,
+        lang,
+        condLabel,
+        refPrice: adjustedRef,
+        cash: adjustedRef * BUY_RATE,
+        trade: adjustedRef * TRADE_RATE
+      });
+
+      document.getElementById("quote-name").value = "";
+      document.getElementById("quote-set").value = "";
+      document.getElementById("quote-price").value = "";
+      renderQuoteList();
+    }
+
+    function removeQuoteItem(id) {
+      quoteItems = quoteItems.filter(i => i.id !== id);
+      renderQuoteList();
+    }
+
+    function renderQuoteList() {
+      const tbody = document.getElementById("quote-list");
+      if (quoteItems.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-4 py-8 text-center text-slate-500">Aún no agregas cartas. Usa el formulario de arriba para calcular tu oferta preliminar.</td></tr>`;
+        document.getElementById("total-cash").textContent = "$0 MXN";
+        document.getElementById("total-trade").textContent = "$0 MXN";
+        return;
+      }
+
+      tbody.innerHTML = quoteItems.map(i => `
+        <tr class="hover:bg-blue-950/30">
+          <td class="px-4 py-3 font-medium text-white">${i.name} <span class="text-xs text-slate-400">(${i.set})</span></td>
+          <td class="px-4 py-3 text-slate-300">${i.lang}</td>
+          <td class="px-4 py-3 text-slate-300">${i.condLabel}</td>
+          <td class="px-4 py-3 text-right text-slate-300">${formatMXN(i.refPrice)}</td>
+          <td class="px-4 py-3 text-right text-sky-300 font-semibold">${formatMXN(i.cash)}</td>
+          <td class="px-4 py-3 text-right text-white font-semibold">${formatMXN(i.trade)}</td>
+          <td class="px-4 py-3 text-right">
+            <button onclick="removeQuoteItem(${i.id})" class="text-xs text-rose-400 hover:text-rose-300">Quitar</button>
+          </td>
+        </tr>
+      `).join("");
+
+      const totalCash = quoteItems.reduce((s, i) => s + i.cash, 0);
+      const totalTrade = quoteItems.reduce((s, i) => s + i.trade, 0);
+      document.getElementById("total-cash").textContent = formatMXN(totalCash);
+      document.getElementById("total-trade").textContent = formatMXN(totalTrade);
+    }
+
+    function sendQuoteWhatsApp() {
+      if (quoteItems.length === 0) {
+        alert("Agrega al menos una carta para cotizar.");
+        return;
+      }
+      const lines = quoteItems.map(i =>
+        `- ${i.name} (${i.set}, ${i.lang}, ${i.condLabel}) | 70%: ${formatMXN(i.cash)} | 80%: ${formatMXN(i.trade)}`
+      ).join("\n");
+      const totalCash = quoteItems.reduce((s, i) => s + i.cash, 0);
+      const totalTrade = quoteItems.reduce((s, i) => s + i.trade, 0);
+
+      const msg = `Hola DonoTCG_316! Quiero cotizar/intercambiar estas cartas (preliminar web):\n\n${lines}\n\nTotal compra (70%): ${formatMXN(totalCash)}\nTotal intercambio (80%): ${formatMXN(totalTrade)}`;
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    renderProducts();
+    updateCartUI();
+  </script>
+</body>
+</html>
