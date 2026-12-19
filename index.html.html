@@ -88,7 +88,7 @@
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8">
       <div>
         <h2 class="text-2xl sm:text-3xl font-bold text-white">Catálogo Disponible</h2>
-        <p class="text-slate-400 text-sm mt-1">Stock de ejemplo listo para reemplazar con tu inventario real.</p>
+        <p class="text-slate-400 text-sm mt-1">Conecta tu Google Sheets en el código para actualizar stock y precios en vivo.</p>
       </div>
 
       <div class="flex flex-wrap gap-2">
@@ -240,25 +240,146 @@
     </div>
   </div>
 
+  <!-- MODAL PARA ZOOM DE FOTOS -->
+  <div id="image-modal" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeImageModal()">
+    <div class="relative max-w-2xl w-full" onclick="event.stopPropagation()">
+      <button onclick="closeImageModal()" class="absolute -top-10 right-0 text-slate-300 hover:text-white text-sm font-semibold">Cerrar ✕</button>
+      <img id="modal-img" src="" alt="Vista previa" class="w-full max-h-[82vh] object-contain rounded-2xl border border-sky-500/30 bg-obsidian" />
+      <p id="modal-caption" class="text-center text-sm text-slate-300 mt-3"></p>
+    </div>
+  </div>
+
   <script>
     const WHATSAPP_NUMBER = "525527511043";
     const BUY_RATE = 0.70;   // 70% compra en efectivo
     const TRADE_RATE = 0.80; // 80% intercambio / crédito
 
-    // INVENTARIO DE EJEMPLO (reemplaza estos productos por tu stock real)
-    const products = [
-      { id: 1, name: "Prismatic Evolutions ETB", category: "Sellado", lang: "EN", cond: "Sellado", price: 1850, tag: "Destacado" },
-      { id: 2, name: "Journey Together Booster Box", category: "Sellado", lang: "EN", cond: "Sellado", price: 3200, tag: "Preventa / Stock" },
-      { id: 3, name: "Gem Pack Vol. 6 Display", category: "Sellado", lang: "CN", cond: "Sellado", price: 950, tag: "Exclusivo CN" },
-      { id: 4, name: "Pikachu 30th Anniversary Promo", category: "Single", lang: "JP", cond: "NM", price: 650, tag: "Colección" },
-      { id: 5, name: "Bronzong CHR cs3aC 129/125", category: "Single", lang: "CN", cond: "NM", price: 180, tag: "Single CN" },
-      { id: 6, name: "Destined Rivals Booster Bundle", category: "Sellado", lang: "EN", cond: "Sellado", price: 890, tag: "Nuevo" }
+    // Pega aquí el link CSV publicado desde tu Google Sheets
+    const SHEET_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSF_jlCNxI8-P2p8W9k1hvMMaEFaz8MEB0WUW25bbLeZum8q6zuYXnfmjl3Js_iBw/pub?output=csv";
+
+    // Inventario de respaldo
+    let products = [
+      { id: 1, name: "Prismatic Evolutions ETB", category: "Sellado", lang: "EN", cond: "Sellado", price: 1850, tag: "Destacado", stock: 3, images: [] },
+      { id: 2, name: "Journey Together Booster Box", category: "Sellado", lang: "EN", cond: "Sellado", price: 3200, tag: "Preventa / Stock", stock: 2, images: [] },
+      { id: 3, name: "Gem Pack Vol. 6 Display", category: "Sellado", lang: "CN", cond: "Sellado", price: 950, tag: "Exclusivo CN", stock: 4, images: [] },
+      { id: 4, name: "Pikachu 30th Anniversary Promo", category: "Single", lang: "JP", cond: "NM", price: 650, tag: "Colección", stock: 1, images: [] },
+      { id: 5, name: "Bronzong CHR cs3aC 129/125", category: "Single", lang: "CN", cond: "NM", price: 180, tag: "Single CN", stock: 1, images: [] },
+      { id: 6, name: "Destined Rivals Booster Bundle", category: "Sellado", lang: "EN", cond: "Sellado", price: 890, tag: "Nuevo", stock: 5, images: [] }
     ];
 
     let cart = [];
     let quoteItems = [];
+    const activeSlide = {};
 
     const formatMXN = (n) => "$" + Math.round(n).toLocaleString("es-MX") + " MXN";
+
+    function parseCSV(csvText) {
+      const rows = [];
+      let current = "";
+      let inQuotes = false;
+      let row = [];
+
+      for (let i = 0; i < csvText.length; i++) {
+        const char = csvText[i];
+        const next = csvText[i + 1];
+
+        if (char === '"' && inQuotes && next === '"') {
+          current += '"';
+          i++;
+        } else if (char === '"') {
+          inQuotes = !inQuotes;
+        } else if (char === ',' && !inQuotes) {
+          row.push(current.trim());
+          current = "";
+        } else if ((char === '\n' || char === '\r') && !inQuotes) {
+          if (current || row.length) {
+            row.push(current.trim());
+            rows.push(row);
+            row = [];
+            current = "";
+          }
+          if (char === '\r' && next === '\n') i++;
+        } else {
+          current += char;
+        }
+      }
+      if (current || row.length) {
+        row.push(current.trim());
+        rows.push(row);
+      }
+
+      if (rows.length < 2) return [];
+      const headers = rows[0].map(h => h.toLowerCase());
+
+      return rows.slice(1).map((r, idx) => {
+        const obj = {};
+        headers.forEach((h, i) => obj[h] = r[i] ?? "");
+        const images = [obj.image1, obj.image2, obj.image3]
+          .map(u => (u || "").trim())
+          .filter(Boolean);
+
+        return {
+          id: obj.id || idx + 1,
+          name: obj.name || "Sin nombre",
+          category: obj.category || "Single",
+          lang: obj.lang || "EN",
+          cond: obj.cond || "NM",
+          price: parseFloat(String(obj.price).replace(/[^0-9.]/g, "")) || 0,
+          tag: obj.tag || "Disponible",
+          stock: parseInt(obj.stock, 10) || 0,
+          images
+        };
+      }).filter(p => p.stock > 0 && p.price > 0);
+    }
+
+    async function loadProductsFromSheet() {
+      if (!SHEET_CSV_URL || SHEET_CSV_URL === "PEGA_AQUI_TU_LINK_CSV") {
+        renderProducts();
+        return;
+      }
+
+      try {
+        const res = await fetch(SHEET_CSV_URL + "&t=" + Date.now());
+        const text = await res.text();
+        const loaded = parseCSV(text);
+        if (loaded.length > 0) products = loaded;
+      } catch (err) {
+        console.error("Error cargando Google Sheets:", err);
+      }
+      renderProducts();
+    }
+
+    function changeSlide(productId, direction) {
+      const p = products.find(item => String(item.id) === String(productId));
+      if (!p || p.images.length < 2) return;
+
+      const current = activeSlide[productId] || 0;
+      const next = (current + direction + p.images.length) % p.images.length;
+      activeSlide[productId] = next;
+
+      const imgEl = document.getElementById(`prod-img-${productId}`);
+      if (imgEl) imgEl.src = p.images[next];
+
+      const dots = document.querySelectorAll(`[data-dot-for="${productId}"]`);
+      dots.forEach((dot, idx) => {
+        dot.className = idx === next
+          ? "w-2 h-2 rounded-full bg-sky-400 transition"
+          : "w-2 h-2 rounded-full bg-slate-500/70 transition";
+      });
+    }
+
+    function openImageModal(productId) {
+      const p = products.find(item => String(item.id) === String(productId));
+      if (!p || p.images.length === 0) return;
+      const current = activeSlide[productId] || 0;
+      document.getElementById("modal-img").src = p.images[current];
+      document.getElementById("modal-caption").textContent = `${p.name} · Foto ${current + 1} de ${p.images.length}`;
+      document.getElementById("image-modal").classList.remove("hidden");
+    }
+
+    function closeImageModal() {
+      document.getElementById("image-modal").classList.add("hidden");
+    }
 
     function renderProducts() {
       const cat = document.getElementById("filter-category").value;
@@ -270,31 +391,64 @@
         (lang === "Todos" || p.lang === lang)
       );
 
-      grid.innerHTML = filtered.map(p => `
-        <div class="glass rounded-2xl p-5 flex flex-col justify-between hover:border-sky-400/40 transition group">
-          <div>
-            <div class="flex items-center justify-between text-xs mb-3">
-              <span class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 font-semibold">${p.category} · ${p.lang}</span>
-              <span class="text-slate-400">${p.cond}</span>
-            </div>
-            <div class="h-36 rounded-xl bg-gradient-to-br from-blue-950/90 to-obsidian border border-navyborder flex items-center justify-center mb-4">
-              <span class="text-xs uppercase tracking-[0.2em] text-sky-400/70 font-semibold">${p.tag}</span>
-            </div>
-            <h3 class="text-lg font-bold text-white group-hover:text-sky-300 transition">${p.name}</h3>
+      if (filtered.length === 0) {
+        grid.innerHTML = `<p class="text-slate-400 col-span-full text-center py-10">No hay productos con esos filtros por el momento.</p>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(p => {
+        const hasImages = p.images && p.images.length > 0;
+        const hasMultiple = p.images && p.images.length > 1;
+        const currentIdx = activeSlide[p.id] || 0;
+
+        const mediaBlock = hasImages ? `
+          <div class="relative h-56 rounded-xl bg-obsidian/90 border border-navyborder overflow-hidden mb-4 flex items-center justify-center">
+            <img
+              id="prod-img-${p.id}"
+              src="${p.images[currentIdx]}"
+              alt="${p.name}"
+              onclick="openImageModal('${p.id}')"
+              class="h-full w-full object-contain cursor-zoom-in p-2 transition duration-300"
+            />
+            ${hasMultiple ? `
+              <button onclick="changeSlide('${p.id}', -1)" class="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-obsidian/80 hover:bg-blue-600/80 border border-sky-400/30 text-white text-sm flex items-center justify-center transition">‹</button>
+              <button onclick="changeSlide('${p.id}', 1)" class="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-obsidian/80 hover:bg-blue-600/80 border border-sky-400/30 text-white text-sm flex items-center justify-center transition">›</button>
+              <div class="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5 bg-obsidian/70 px-2 py-1 rounded-full">
+                ${p.images.map((_, i) => `<span data-dot-for="${p.id}" class="w-2 h-2 rounded-full ${i === currentIdx ? 'bg-sky-400' : 'bg-slate-500/70'} transition"></span>`).join("")}
+              </div>
+            ` : ""}
           </div>
-          <div class="mt-5 flex items-center justify-between">
-            <span class="text-xl font-extrabold text-sky-300">${formatMXN(p.price)}</span>
-            <button onclick="addToCart(${p.id})" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-sky-500 text-white text-sm font-semibold transition">
-              Agregar
-            </button>
+        ` : `
+          <div class="h-56 rounded-xl bg-gradient-to-br from-blue-950/90 to-obsidian border border-navyborder flex items-center justify-center mb-4">
+            <span class="text-xs uppercase tracking-[0.2em] text-sky-400/70 font-semibold">${p.tag}</span>
           </div>
-        </div>
-      `).join("");
+        `;
+
+        return `
+          <div class="glass rounded-2xl p-5 flex flex-col justify-between hover:border-sky-400/40 transition group">
+            <div>
+              <div class="flex items-center justify-between text-xs mb-3">
+                <span class="px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 font-semibold">${p.category} · ${p.lang}</span>
+                <span class="text-slate-400">${p.cond} · Stock: ${p.stock}</span>
+              </div>
+              ${mediaBlock}
+              <h3 class="text-lg font-bold text-white group-hover:text-sky-300 transition">${p.name}</h3>
+            </div>
+            <div class="mt-5 flex items-center justify-between">
+              <span class="text-xl font-extrabold text-sky-300">${formatMXN(p.price)}</span>
+              <button onclick="addToCart('${p.id}')" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-sky-500 text-white text-sm font-semibold transition">
+                Agregar
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
     }
 
     function addToCart(id) {
-      const item = products.find(p => p.id === id);
-      const existing = cart.find(c => c.id === id);
+      const item = products.find(p => String(p.id) === String(id));
+      if (!item) return;
+      const existing = cart.find(c => String(c.id) === String(id));
       if (existing) existing.qty++;
       else cart.push({ ...item, qty: 1 });
       updateCartUI();
@@ -302,7 +456,7 @@
     }
 
     function removeFromCart(id) {
-      cart = cart.filter(c => c.id !== id);
+      cart = cart.filter(c => String(c.id) !== String(id));
       updateCartUI();
     }
 
@@ -323,7 +477,7 @@
             <p class="text-sm font-semibold text-white">${i.name}</p>
             <p class="text-xs text-slate-400">${i.lang} · x${i.qty} · ${formatMXN(i.price * i.qty)}</p>
           </div>
-          <button onclick="removeFromCart(${i.id})" class="text-xs text-rose-400 hover:text-rose-300">Quitar</button>
+          <button onclick="removeFromCart('${i.id}')" class="text-xs text-rose-400 hover:text-rose-300">Quitar</button>
         </div>
       `).join("");
 
@@ -427,7 +581,7 @@
       window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
     }
 
-    renderProducts();
+    loadProductsFromSheet();
     updateCartUI();
   </script>
 </body>
